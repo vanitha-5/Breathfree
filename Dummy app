@@ -1,0 +1,177 @@
+    
+import streamlit as st
+import pandas as pd
+import random
+import datetime
+
+st.set_page_config(page_title="BreatheFree - Delhi NCR", layout="wide")
+
+# ----------------------------
+# Dummy AQI Data
+# ----------------------------
+cities = {
+    "Delhi": {"aqi": random.randint(80, 350), "pm25": random.randint(40, 200), "pm10": random.randint(60, 250)},
+    "Gurgaon": {"aqi": random.randint(80, 300), "pm25": random.randint(30, 180), "pm10": random.randint(50, 220)},
+    "Noida": {"aqi": random.randint(70, 280), "pm25": random.randint(20, 160), "pm10": random.randint(40, 210)},
+    "Ghaziabad": {"aqi": random.randint(100, 350), "pm25": random.randint(50, 220), "pm10": random.randint(70, 260)},
+    "Faridabad": {"aqi": random.randint(90, 310), "pm25": random.randint(35, 190), "pm10": random.randint(55, 230)}
+}
+
+# ----------------------------
+# Health Advisory Function
+# ----------------------------
+def health_tip(aqi):
+    if aqi <= 50: return "✅ Good: Enjoy outdoor activities!"
+    elif aqi <= 100: return "🙂 Moderate: Sensitive people wear masks."
+    elif aqi <= 200: return "😷 Unhealthy for sensitive groups: Limit outdoor activity."
+    elif aqi <= 300: return "⚠️ Unhealthy: Everyone should wear masks."
+    else: return "🚨 Very Unhealthy: Stay indoors, use purifier."
+
+# ----------------------------
+# Sidebar Navigation
+# ----------------------------
+menu = st.sidebar.radio("📌 Choose Dashboard", ["Citizen App", "Policy Dashboard"])
+
+# ----------------------------
+# Citizen App
+# ----------------------------
+if menu == "Citizen App":
+    st.title("🌍 BreatheFree Citizen Dashboard")
+    selected_city = st.selectbox("Select your City", list(cities.keys()))
+    city_info = cities[selected_city]
+
+    # AQI Info
+    st.metric("Current AQI", city_info["aqi"])
+    st.metric("PM2.5 Level", city_info["pm25"])
+    st.metric("PM10 Level", city_info["pm10"])
+
+    # Health Advisory
+    st.subheader("Health Advisory")
+    st.info(health_tip(city_info["aqi"]))
+
+    # (4) Health Suggestions by Age
+    st.subheader("🏥 Health Tips by Age Group")
+    age_group = st.selectbox("Select Age Group", ["Child", "Adult", "Senior"])
+    if age_group == "Child":
+        st.write("👶 Avoid outdoor play if AQI > 150. Use indoor activities.")
+    elif age_group == "Adult":
+        st.write("🧑 Use mask while commuting. Avoid jogging in polluted areas.")
+    else:
+        st.write("👴 Seniors should avoid going out if AQI > 100. Use air purifier indoors.")
+
+    # Alerts
+    if city_info["aqi"] > 200:
+        st.warning(f"🚨 ALERT! AQI is {city_info['aqi']} in {selected_city}. Avoid outdoor activities!")
+    elif city_info["aqi"] > 150:
+        st.info(f"⚠️ Caution: AQI is {city_info['aqi']}. Sensitive groups should take precautions.")
+
+    # (3) Real-time Alert Button (Dummy)
+    if st.button("📢 Send SMS/Email Alert"):
+        st.success("✅ Alert Sent to Citizens!")
+
+    # Safe Route Suggestion
+    st.subheader("🚴 Safe Route Suggestion")
+    st.write("Route A (Less Traffic, Less AQI) ✅")
+    st.write("Route B (High Traffic, Avoid ❌)")
+
+    # (1) Location-based AQI Map
+    st.subheader("📍 Location-based AQI Map")
+    map_data = pd.DataFrame({
+        'lat': [28.7041, 28.4595, 28.5355, 28.6692, 28.4089],
+        'lon': [77.1025, 77.0266, 77.3910, 77.4538, 77.3178],
+        'city': list(cities.keys())
+    })
+    st.map(map_data)
+
+    # (2) Daily/Weekly AQI Trend
+    st.subheader("📊 AQI Trend (Last 7 Days)")
+    dates = [datetime.date.today() - datetime.timedelta(days=i) for i in range(6, -1, -1)]
+    trend_data = pd.DataFrame({
+        "Date": dates,
+        "AQI": [random.randint(80, 300) for _ in range(7)]
+    })
+    st.line_chart(trend_data.set_index("Date"))
+
+    # (6) Weather + AQI
+    st.subheader("🌡️ Weather + AQI Condition")
+    temp = random.randint(20, 35)
+    wind = random.randint(2, 15)
+    st.write(f"🌡️ {temp}°C, 💨 Wind {wind} km/h → AQI may {'rise 🚨' if wind < 5 else 'reduce ✅'} due to wind speed.")
+
+    # User Report Form
+    st.subheader("📢 Report Pollution Problem")
+    with st.form("user_report"):
+        name = st.text_input("Your Name")
+        issue = st.text_area("Describe the issue (e.g., Garbage burning, Traffic, Construction Dust)")
+        submitted = st.form_submit_button("Submit Report")
+        if submitted:
+            st.success(f"✅ Report submitted by {name}: {issue}")
+            st.session_state["points"] = st.session_state.get("points", 0) + 10
+
+    # (7) Gamification - Green Warrior Points
+    st.subheader("⭐ Green Warrior Points")
+    points = st.session_state.get("points", 0)
+    st.write(f"🌱 Your Points: **{points}**")
+    if points >= 50:
+        st.success("🏅 Congratulations! You earned the **Green Warrior Badge**!")
+
+    # Indoor & Outdoor Plant Suggestions
+    st.subheader("🌱 Natural Air Purifier Plants")
+
+    plant_data = {
+        "Indoor Plants": {
+            "Areca Palm": "Increases oxygen, removes CO₂",
+            "Snake Plant": "Works at night, removes benzene & formaldehyde",
+            "Aloe Vera": "Removes formaldehyde, medicinal benefits",
+            "Peace Lily": "Absorbs VOCs, improves indoor air",
+            "Money Plant": "Removes benzene & formaldehyde"
+        },
+        "Outdoor Plants": {
+            "Neem Tree": "Absorbs SO₂ & NO₂, antibacterial",
+            "Peepal Tree": "Releases oxygen even at night",
+            "Banyan Tree": "Traps dust & particulate matter",
+            "Ashoka Tree": "Reduces noise & dust pollution",
+            "Bamboo": "Grows fast, absorbs CO₂, traps dust"
+        }
+    }
+
+    for category, plants in plant_data.items():
+        st.markdown(f"### {category}")
+        for plant, benefit in plants.items():
+            st.write(f"✅ **{plant}** → {benefit}")
+
+    # (5) Pollution Solutions - Do’s & Don’ts
+    st.subheader("♻️ Pollution Solutions (Do's & Don'ts)")
+    st.markdown("""
+    ✅ Use public transport / carpool  
+    ✅ Plant more trees  
+    ✅ Use masks on bad AQI days  
+    ❌ Avoid burning waste  
+    ❌ Avoid crackers during festivals  
+    """)
+
+# ----------------------------
+# Policy Dashboard
+# ----------------------------
+elif menu == "Policy Dashboard":
+    st.title("🏛️ Policy Dashboard")
+    
+    # Source Contribution
+    st.subheader("Pollution Source Breakdown")
+    source_data = pd.DataFrame({
+        "Source": ["Stubble Burning", "Traffic", "Industry", "Construction"],
+        "Contribution (%)": [30, 40, 15, 15]
+    })
+    st.bar_chart(source_data.set_index("Source"))
+
+    # Effectiveness of Interventions
+    st.subheader("Intervention Effectiveness")
+    st.write("Odd-Even Policy → Reduced Traffic AQI by 12%")
+    st.write("Construction Ban → Reduced Dust AQI by 8%")
+    st.write("Ban on Crackers → Reduced Festival AQI spike by 15%")
+
+    # AI Recommendations
+    st.subheader("AI Recommendations")
+    st.info("📌 Focus on stubble burning reduction in October-November")
+    st.info("📌 Promote EV adoption in Delhi to cut traffic emissions")
+    st.info("📌 Strengthen construction dust regulations")
